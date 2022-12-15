@@ -8,6 +8,8 @@ import com.daoninhthai.ecommerce.exception.BadRequestException;
 import com.daoninhthai.ecommerce.exception.ResourceNotFoundException;
 import com.daoninhthai.ecommerce.repository.CategoryRepository;
 import com.daoninhthai.ecommerce.repository.ProductRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import com.daoninhthai.ecommerce.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +38,7 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(value = "product", key = "#id")
     public ProductDTO getProductById(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product", "id", id));
@@ -49,6 +52,7 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(value = "featured-products")
     public List<ProductDTO> getFeaturedProducts() {
         return productRepository.findByFeaturedTrueAndActiveTrue()
                 .stream()
@@ -89,6 +93,7 @@ public class ProductService {
     }
 
     @Transactional
+    @CacheEvict(value = {"product", "featured-products"}, allEntries = true)
     public ProductDTO updateProduct(Long id, ProductDTO dto) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product", "id", id));
@@ -100,6 +105,7 @@ public class ProductService {
     }
 
     @Transactional
+    @CacheEvict(value = {"product", "featured-products"}, allEntries = true)
     public void deleteProduct(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product", "id", id));
