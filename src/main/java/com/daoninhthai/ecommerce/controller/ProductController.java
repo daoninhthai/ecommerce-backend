@@ -4,6 +4,7 @@ import com.daoninhthai.ecommerce.dto.ApiResponse;
 import com.daoninhthai.ecommerce.dto.ProductDTO;
 import com.daoninhthai.ecommerce.security.UserPrincipal;
 import com.daoninhthai.ecommerce.service.ProductService;
+import com.daoninhthai.ecommerce.service.RecentlyViewedService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -25,6 +26,7 @@ import java.util.List;
 public class ProductController {
 
     private final ProductService productService;
+    private final RecentlyViewedService recentlyViewedService;
 
     @GetMapping
     public ResponseEntity<Page<ProductDTO>> getAllProducts(
@@ -33,8 +35,25 @@ public class ProductController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ProductDTO> getProduct(@PathVariable Long id) {
-        return ResponseEntity.ok(productService.getProductById(id));
+    public ResponseEntity<ProductDTO> getProduct(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal currentUser) {
+        ProductDTO product = productService.getProductById(id);
+        if (currentUser != null) {
+            try {
+                recentlyViewedService.addView(currentUser.getId(), id);
+            } catch (Exception e) {
+                // Don't fail product view if tracking fails
+            }
+        }
+        return ResponseEntity.ok(product);
+    }
+
+    @GetMapping("/recently-viewed")
+    public ResponseEntity<List<ProductDTO>> getRecentlyViewed(
+            @AuthenticationPrincipal UserPrincipal currentUser,
+            @RequestParam(defaultValue = "10") int limit) {
+        return ResponseEntity.ok(recentlyViewedService.getRecentlyViewed(currentUser.getId(), limit));
     }
 
     @GetMapping("/category/{categoryId}")
