@@ -1,0 +1,12 @@
+target/
+.git
+.gitignore
+.idea
+*.iml
+*.iws
+.vscode
+.DS_Store
+uploads/
+.env
+docker-compose.dev.yml
+README.md
